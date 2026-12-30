@@ -1,0 +1,2052 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>灵光墙 · SparkWall — 活力创意互动展示平台</title>
+  <meta name="description" content="收集相册瞬间、分享好物清单、记录创意随笔与社区互动留言的活力创意展示平台。" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #FAF9F6;
+      --content: #FFFFFF;
+      --card: #FFFFFF;
+      --border: #E5E7EB;
+      --card-border: #F1F5F9;
+      --foreground: #18181B;
+      --muted-foreground: #64748B;
+      --placeholder: #94A3B8;
+      --primary: #18181B;
+      --primary-foreground: #FFFFFF;
+      --secondary: #F1F5F9;
+      --secondary-foreground: #334155;
+      --error: #E11D48;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #111318;
+        --content: #181B22;
+        --card: #1A1D24;
+        --border: #2A2F3A;
+        --card-border: #252A34;
+        --foreground: #F8FAFC;
+        --muted-foreground: #94A3B8;
+        --placeholder: #64748B;
+        --primary: #F8FAFC;
+        --primary-foreground: #111318;
+        --secondary: #252A34;
+        --secondary-foreground: #E2E8F0;
+        --error: #FB7185;
+      }
+    }
+    body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @keyframes popSpring {
+      0% { transform: scale(1); }
+      35% { transform: scale(1.28); }
+      70% { transform: scale(0.94); }
+      100% { transform: scale(1); }
+    }
+    .animate-pop { animation: popSpring 0.36s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    @keyframes cardEnter {
+      from { opacity: 0; transform: translateY(12px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .card-enter { animation: cardEnter 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+    @keyframes sheetIn {
+      from { opacity: 0; transform: translateY(20px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .sheet-in { animation: sheetIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+    @keyframes sparkFly {
+      0% { opacity: 1; transform: translate(0, 0) scale(1); }
+      100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.25); }
+    }
+    .spark-particle {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      animation: sparkFly 0.56s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .card-hover {
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease;
+    }
+    .card-hover:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.14);
+    }
+
+    .sticky-card {
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .sticky-card:hover {
+      transform: translateY(-3px) rotate(0deg) !important;
+    }
+
+    .cover-ratio {
+      aspect-ratio: 16 / 10;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 min-h-screen">
+  <div id="app-root" class="min-h-screen flex flex-col">
+    <!-- Top Sticky Header -->
+    <header class="sticky top-0 z-30 bg-[var(--background)] border-b border-[var(--border)]">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <div class="h-14 sm:h-16 flex items-center justify-between gap-2">
+          <!-- Brand -->
+          <button id="brand-home-btn" type="button" class="flex items-center gap-2.5 min-w-0 text-left focus:outline-none group">
+            <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-sm transition-transform group-hover:rotate-6" style="background: linear-gradient(135deg, #FF5A36 0%, #FFB020 100%);">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 2.5L14.6 8.9L21.5 9.6L16.2 14.1L17.8 20.9L12 17.3L6.2 20.9L7.8 14.1L2.5 9.6L9.4 8.9L12 2.5Z" fill="#FFFFFF"/>
+              </svg>
+            </span>
+            <div class="min-w-0">
+              <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight truncate text-[var(--foreground)]">灵光墙</h1>
+              <p class="hidden sm:block text-xs text-[var(--muted-foreground)] leading-tight truncate">SparkWall · 创意作品与灵感互动空间</p>
+            </div>
+          </button>
+
+          <!-- Primary Actions -->
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="open-profile-btn" type="button" aria-label="创作者名片与账号切换" class="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] hover:opacity-90 transition text-xs font-medium max-w-[140px] sm:max-w-[190px]">
+              <span id="header-avatar" class="w-6 h-6 rounded-full flex items-center justify-center text-sm shrink-0">✨</span>
+              <span id="header-username" class="truncate text-[var(--foreground)]">创意星人</span>
+            </button>
+            <button id="open-composer-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold text-white shadow-sm hover:opacity-95 active:scale-95 transition shrink-0" style="background: #FF5A36;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14"/>
+              </svg>
+              <span>发布</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Primary Navigation Tabs -->
+        <nav aria-label="主导航" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2.5 -mx-1 px-1">
+          <button data-tab="explore" id="tab-explore" type="button" class="nav-tab whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+            <span>发现广场</span>
+            <span id="count-explore" class="text-xs opacity-75"></span>
+          </button>
+          <button data-tab="guestbook" id="tab-guestbook" type="button" class="nav-tab whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+            <span>互动留言墙</span>
+            <span id="count-guestbook" class="text-xs opacity-75"></span>
+          </button>
+          <button data-tab="saved" id="tab-saved" type="button" class="nav-tab whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+            <span>我的收藏</span>
+            <span id="count-saved" class="text-xs opacity-75"></span>
+          </button>
+          <button data-tab="studio" id="tab-studio" type="button" class="nav-tab whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+            <span>我的空间</span>
+            <span id="count-studio" class="text-xs opacity-75"></span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-6 pb-20">
+      <!-- EXPLORE VIEW -->
+      <section id="view-explore" class="space-y-4">
+        <!-- Editorial Intro Banner -->
+        <div class="rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-6 overflow-hidden relative">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1.5 max-w-xl">
+              <p class="text-xs font-semibold tracking-wide uppercase" style="color: #FF5A36;">相册瞬间 · 好物清单 · 创意随笔</p>
+              <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-[var(--foreground)]">把闪闪发光的灵感，贴到你的彩色墙面上</h2>
+              <p class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">点开卡片可以勾选清单、点赞留言，也可以直接上传手机照片或选用创意封面，随时在「我的空间」管理公开与私密作品。</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button id="hero-publish-btn" type="button" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white shadow-sm hover:opacity-95 active:scale-95 transition" style="background: #2563EB;">
+                + 创作第一张卡片
+              </button>
+              <button id="hero-guestbook-btn" type="button" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90 transition">
+                去留言墙贴便签
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Compact Filter + Search Row -->
+        <div class="flex flex-col gap-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 min-w-0">
+              <button data-cat="all" type="button" class="cat-pill whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold transition">全部</button>
+              <button data-cat="gallery" type="button" class="cat-pill whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold transition">📷 相册瞬间</button>
+              <button data-cat="list" type="button" class="cat-pill whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold transition">✅ 好物清单</button>
+              <button data-cat="note" type="button" class="cat-pill whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold transition">✍️ 创意随笔</button>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="toggle-search-btn" type="button" aria-label="搜索作品" class="p-2 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+                </svg>
+              </button>
+              <button id="toggle-sort-btn" type="button" class="px-3 py-1.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-xs font-medium text-[var(--foreground)] whitespace-nowrap hover:opacity-90 transition">
+                按最新
+              </button>
+            </div>
+          </div>
+
+          <!-- Expandable Search Input -->
+          <div id="search-bar-wrap" class="hidden">
+            <div class="relative">
+              <input id="search-input" type="search" placeholder="搜索标题、内容、标签或创作者..." class="w-full pl-9 pr-9 py-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+              <svg class="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+              </svg>
+              <button id="clear-search-btn" type="button" aria-label="清空搜索" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-xs px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">清除</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Showcase Cards Grid -->
+        <div id="explore-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"></div>
+      </section>
+
+      <!-- GUESTBOOK VIEW -->
+      <section id="view-guestbook" class="hidden space-y-5">
+        <div class="rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg sm:text-xl font-bold tracking-tight text-[var(--foreground)]">互动留言墙</h2>
+              <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">挑一张心情贴纸，写下今天的灵感、夸夸或推荐给路过的朋友</p>
+            </div>
+          </div>
+
+          <!-- Mood Selector -->
+          <div id="mood-picker" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+
+          <!-- Note Input -->
+          <form id="guestbook-form" class="space-y-3">
+            <textarea id="guestbook-input" rows="3" maxlength="240" placeholder="写下一句想分享给社区的话..." class="w-full rounded-xl bg-[var(--background)] border border-[var(--border)] p-3 text-sm text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)] resize-none"></textarea>
+            <div class="flex items-center justify-between gap-2">
+              <span id="guestbook-char-count" class="text-xs text-[var(--muted-foreground)]">0 / 240</span>
+              <button type="submit" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white shadow-sm hover:opacity-95 active:scale-95 transition" style="background: #10B981;">
+                贴上留言墙
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div id="guestbook-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- SAVED / BOOKMARKS VIEW -->
+      <section id="view-saved" class="hidden space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold tracking-tight text-[var(--foreground)]">我的收藏灵感</h2>
+            <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">你点过收藏的作品都会收进这里，随时翻看复用</p>
+          </div>
+        </div>
+        <div id="saved-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"></div>
+      </section>
+
+      <!-- MY STUDIO VIEW -->
+      <section id="view-studio" class="hidden space-y-5">
+        <!-- Creator Profile Card -->
+        <div class="rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5 min-w-0">
+              <div id="studio-avatar" class="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl shrink-0 shadow-sm">✨</div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h2 id="studio-name" class="text-lg sm:text-xl font-bold text-[var(--foreground)] truncate">创意星人</h2>
+                  <button id="studio-edit-profile-btn" type="button" class="text-xs px-2.5 py-1 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] font-medium hover:opacity-90 transition">编辑名片 / 切换身份</button>
+                </div>
+                <p id="studio-bio" class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1 line-clamp-2">热爱收集生活里的色彩、好物与奇思妙想。</p>
+              </div>
+            </div>
+
+            <!-- Stats Row -->
+            <div class="grid grid-cols-3 gap-2 sm:gap-3 shrink-0">
+              <div class="rounded-xl bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-center">
+                <div id="stat-public" class="text-base sm:text-lg font-bold text-[var(--foreground)] tabular-nums">0</div>
+                <div class="text-xs text-[var(--muted-foreground)]">公开作品</div>
+              </div>
+              <div class="rounded-xl bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-center">
+                <div id="stat-private" class="text-base sm:text-lg font-bold text-[var(--foreground)] tabular-nums">0</div>
+                <div class="text-xs text-[var(--muted-foreground)]">仅自己可见</div>
+              </div>
+              <div class="rounded-xl bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-center">
+                <div id="stat-likes" class="text-base sm:text-lg font-bold text-[var(--foreground)] tabular-nums">0</div>
+                <div class="text-xs text-[var(--muted-foreground)]">收获点赞</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Studio Filter & Backup Controls -->
+          <div class="flex flex-wrap items-center justify-between gap-2 mt-4 pt-4 border-t border-[var(--card-border)]">
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              <button data-vis="all" type="button" class="vis-pill whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold transition">全部作品</button>
+              <button data-vis="public" type="button" class="vis-pill whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold transition">公开中</button>
+              <button data-vis="private" type="button" class="vis-pill whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold transition">私密草稿</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="export-data-btn" type="button" class="text-xs px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] font-medium hover:opacity-90 transition">导出备份</button>
+              <label for="import-data-input" class="text-xs px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] font-medium hover:opacity-90 transition cursor-pointer">导入备份</label>
+              <input id="import-data-input" type="file" accept="application/json" class="hidden" />
+            </div>
+          </div>
+        </div>
+
+        <div id="studio-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"></div>
+      </section>
+    </main>
+
+    <!-- DETAIL MODAL -->
+    <div id="detail-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" style="background: rgba(0, 0, 0, 0.56);" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+      <div class="sheet-in w-full sm:max-w-2xl max-h-[92vh] rounded-t-3xl sm:rounded-2xl bg-[var(--card)] border border-[var(--border)] flex flex-col overflow-hidden shadow-2xl">
+        <div class="flex items-center justify-between gap-2 px-4 sm:px-5 py-3 border-b border-[var(--card-border)] shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="detail-cat-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full text-white shrink-0">相册瞬间</span>
+            <span id="detail-vis-badge" class="hidden text-xs font-medium px-2.5 py-1 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] shrink-0">仅自己可见</span>
+          </div>
+          <button id="close-detail-btn" type="button" aria-label="关闭详情" class="p-1.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-85 transition">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <div id="detail-scroll-body" class="overflow-y-auto p-4 sm:p-6 space-y-5">
+          <div id="detail-cover" class="cover-ratio w-full rounded-2xl overflow-hidden bg-[var(--background)]"></div>
+
+          <div class="space-y-2.5">
+            <h3 id="detail-title" class="text-xl sm:text-2xl font-bold text-[var(--foreground)] leading-snug"></h3>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+              <div class="flex items-center gap-2">
+                <span id="detail-author-avatar" class="w-6 h-6 rounded-full flex items-center justify-center text-sm"></span>
+                <span id="detail-author-name" class="font-semibold text-[var(--foreground)]"></span>
+                <span>·</span>
+                <span id="detail-time"></span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="detail-like-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-xs font-semibold transition"></button>
+                <button id="detail-save-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-xs font-semibold transition"></button>
+              </div>
+            </div>
+            <p id="detail-content" class="text-sm leading-relaxed text-[var(--foreground)] whitespace-pre-line pt-1"></p>
+            <div id="detail-tags" class="flex flex-wrap gap-1.5 pt-1"></div>
+          </div>
+
+          <!-- Interactive Checklist Block -->
+          <div id="detail-checklist-wrap" class="hidden rounded-2xl bg-[var(--background)] border border-[var(--border)] p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-sm font-bold text-[var(--foreground)]">互动清单</span>
+              <span id="detail-checklist-progress" class="text-xs font-semibold tabular-nums text-[var(--muted-foreground)]"></span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-[var(--secondary)] overflow-hidden">
+              <div id="detail-checklist-bar" class="h-full rounded-full transition-all duration-300" style="background: #10B981; width: 0%;"></div>
+            </div>
+            <ul id="detail-checklist-items" class="space-y-2"></ul>
+            <form id="detail-add-item-form" class="hidden flex items-center gap-2 pt-1">
+              <input id="detail-add-item-input" type="text" maxlength="80" placeholder="给清单追加一条..." class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none" />
+              <button type="submit" class="px-3 py-2 rounded-xl text-xs font-semibold text-white shrink-0" style="background: #2563EB;">添加</button>
+            </form>
+          </div>
+
+          <!-- Owner Management Bar -->
+          <div id="detail-owner-bar" class="hidden rounded-xl bg-[var(--background)] border border-[var(--border)] p-3 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-medium text-[var(--muted-foreground)]">管理你的作品</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="detail-toggle-vis-btn" type="button" class="text-xs px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold hover:opacity-90 transition"></button>
+              <button id="detail-edit-btn" type="button" class="text-xs px-3 py-1.5 rounded-lg text-white font-semibold hover:opacity-90 transition" style="background: #2563EB;">编辑</button>
+              <button id="detail-delete-btn" type="button" class="text-xs px-3 py-1.5 rounded-lg font-semibold text-white hover:opacity-90 transition" style="background: #E11D48;">删除</button>
+            </div>
+          </div>
+
+          <!-- Inline Delete Confirmation -->
+          <div id="detail-delete-confirm" class="hidden rounded-xl border border-[var(--error)] bg-[var(--background)] p-3 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-[var(--foreground)]">确定要永久删除这张作品卡片吗？</span>
+            <div class="flex items-center gap-2">
+              <button id="detail-delete-cancel" type="button" class="text-xs px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-medium">取消</button>
+              <button id="detail-delete-yes" type="button" class="text-xs px-3 py-1.5 rounded-lg text-white font-semibold" style="background: #E11D48;">确认删除</button>
+            </div>
+          </div>
+
+          <!-- Comments Section -->
+          <div class="space-y-3 pt-2 border-t border-[var(--card-border)]">
+            <div class="flex items-center justify-between">
+              <h4 id="detail-comments-heading" class="text-sm font-bold text-[var(--foreground)]">互动评论</h4>
+            </div>
+            <div id="detail-comments-list" class="space-y-2.5"></div>
+            <form id="detail-comment-form" class="flex items-center gap-2 pt-1">
+              <input id="detail-comment-input" type="text" maxlength="180" placeholder="写点鼓励或交流想法..." class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+              <button type="submit" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white shrink-0 hover:opacity-95 active:scale-95 transition" style="background: #FF5A36;">发送</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMPOSER (PUBLISH / EDIT) MODAL -->
+    <div id="composer-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" style="background: rgba(0, 0, 0, 0.56);" role="dialog" aria-modal="true" aria-labelledby="composer-heading">
+      <div class="sheet-in w-full sm:max-w-xl max-h-[92vh] rounded-t-3xl sm:rounded-2xl bg-[var(--card)] border border-[var(--border)] flex flex-col overflow-hidden shadow-2xl">
+        <div class="flex items-center justify-between gap-2 px-4 sm:px-5 py-3.5 border-b border-[var(--card-border)] shrink-0">
+          <h3 id="composer-heading" class="text-base sm:text-lg font-bold text-[var(--foreground)]">发布新灵光</h3>
+          <button id="close-composer-btn" type="button" aria-label="关闭发布窗口" class="p-1.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-85 transition">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <form id="composer-form" class="overflow-y-auto p-4 sm:p-5 space-y-4">
+          <input id="composer-edit-id" type="hidden" value="" />
+
+          <!-- Kind Picker -->
+          <div class="space-y-1.5">
+            <label class="text-xs font-semibold text-[var(--muted-foreground)]">作品类型</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button data-kind="gallery" type="button" class="kind-opt py-2 px-2 rounded-xl border text-xs font-semibold transition text-center">📷 相册瞬间</button>
+              <button data-kind="list" type="button" class="kind-opt py-2 px-2 rounded-xl border text-xs font-semibold transition text-center">✅ 好物清单</button>
+              <button data-kind="note" type="button" class="kind-opt py-2 px-2 rounded-xl border text-xs font-semibold transition text-center">✍️ 创意随笔</button>
+            </div>
+          </div>
+
+          <!-- Cover Visual Picker & Photo Upload -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label class="text-xs font-semibold text-[var(--muted-foreground)]">封面视觉（上传照片或选艺术画报）</label>
+              <label for="composer-photo-input" class="text-xs font-semibold px-2.5 py-1 rounded-full text-white cursor-pointer hover:opacity-90 transition" style="background: #2563EB;">
+                上传手机/本地照片
+              </label>
+              <input id="composer-photo-input" type="file" accept="image/*" class="hidden" />
+            </div>
+
+            <div id="composer-cover-preview" class="cover-ratio w-full rounded-2xl overflow-hidden bg-[var(--background)] border border-[var(--border)] relative"></div>
+
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="composer-art-picker"></div>
+          </div>
+
+          <!-- Title -->
+          <div class="space-y-1.5">
+            <label for="composer-title" class="text-xs font-semibold text-[var(--muted-foreground)]">标题 *</label>
+            <input id="composer-title" type="text" required maxlength="60" placeholder="给你的灵感起个吸引人的标题..." class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+          </div>
+
+          <!-- Content -->
+          <div class="space-y-1.5">
+            <label for="composer-content" class="text-xs font-semibold text-[var(--muted-foreground)]">内容介绍 *</label>
+            <textarea id="composer-content" rows="3" required maxlength="600" placeholder="记录拍摄故事、推荐理由或灵感心得..." class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)] resize-none"></textarea>
+          </div>
+
+          <!-- Dynamic Checklist Editor (for 'list') -->
+          <div id="composer-checklist-section" class="hidden space-y-2 rounded-xl bg-[var(--background)] border border-[var(--border)] p-3.5">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-semibold text-[var(--foreground)]">清单条目（支持读者互动勾选）</label>
+              <button id="composer-add-check-btn" type="button" class="text-xs font-semibold px-2.5 py-1 rounded-lg text-white" style="background: #10B981;">+ 加一条</button>
+            </div>
+            <div id="composer-checklist-rows" class="space-y-2"></div>
+          </div>
+
+          <!-- Tags -->
+          <div class="space-y-1.5">
+            <label for="composer-tags" class="text-xs font-semibold text-[var(--muted-foreground)]">标签（用空格或逗号分隔，最多 4 个）</label>
+            <input id="composer-tags" type="text" maxlength="60" placeholder="例如：日落 胶片 居家好物" class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+          </div>
+
+          <!-- Visibility Switch -->
+          <div class="flex items-center justify-between gap-3 rounded-xl bg-[var(--background)] border border-[var(--border)] p-3">
+            <div>
+              <div class="text-xs font-semibold text-[var(--foreground)]">公开发布到发现广场</div>
+              <div class="text-xs text-[var(--muted-foreground)]">关闭则保存为「仅自己可见」私密草稿</div>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+              <input id="composer-public" type="checkbox" checked class="sr-only peer" />
+              <div class="w-11 h-6 rounded-full bg-[var(--secondary)] peer-checked:bg-[#10B981] transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+            </label>
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-2">
+            <button id="cancel-composer-btn" type="button" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)]">取消</button>
+            <button id="submit-composer-btn" type="submit" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white shadow-sm hover:opacity-95 active:scale-95 transition" style="background: #FF5A36;">立即发布</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- PROFILE & CREATOR SWITCHER MODAL -->
+    <div id="profile-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" style="background: rgba(0, 0, 0, 0.56);" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
+      <div class="sheet-in w-full sm:max-w-md max-h-[90vh] rounded-t-3xl sm:rounded-2xl bg-[var(--card)] border border-[var(--border)] flex flex-col overflow-hidden shadow-2xl">
+        <div class="flex items-center justify-between px-5 py-3.5 border-b border-[var(--card-border)]">
+          <h3 id="profile-modal-title" class="text-base font-bold text-[var(--foreground)]">创作者名片</h3>
+          <button id="close-profile-btn" type="button" aria-label="关闭名片设置" class="p-1.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)]">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="overflow-y-auto p-5 space-y-5">
+          <!-- Switch Persona -->
+          <div class="space-y-2">
+            <div class="text-xs font-semibold text-[var(--muted-foreground)]">快速切换创作者身份（体验不同成员的个人空间）</div>
+            <div id="persona-list" class="grid grid-cols-2 gap-2"></div>
+          </div>
+
+          <!-- Edit Current Profile -->
+          <form id="profile-form" class="space-y-3.5 pt-3 border-t border-[var(--card-border)]">
+            <div class="text-xs font-semibold text-[var(--muted-foreground)]">自定义当前名片</div>
+            <div class="space-y-1.5">
+              <label for="profile-name-input" class="text-xs text-[var(--muted-foreground)]">昵称</label>
+              <input id="profile-name-input" type="text" required maxlength="20" class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+            </div>
+            <div class="space-y-1.5">
+              <label for="profile-bio-input" class="text-xs text-[var(--muted-foreground)]">个性签名</label>
+              <input id="profile-bio-input" type="text" maxlength="70" class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+            </div>
+            <div class="space-y-1.5">
+              <span class="text-xs text-[var(--muted-foreground)]">选择头像徽章</span>
+              <div id="profile-emoji-picker" class="flex flex-wrap gap-1.5"></div>
+            </div>
+            <div class="space-y-1.5">
+              <span class="text-xs text-[var(--muted-foreground)]">专属主题色</span>
+              <div id="profile-color-picker" class="flex items-center gap-2"></div>
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl text-sm font-semibold text-white shadow-sm hover:opacity-95 transition" style="background: #2563EB;">保存名片设置</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating Toast -->
+    <div id="toast-box" class="pointer-events-none fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] transition-all duration-300 opacity-0 translate-y-3">
+      <div id="toast-text" class="px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-white shadow-lg whitespace-nowrap" style="background: #18181B;"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'sparkwall_studio_v1';
+
+      const CATEGORIES = {
+        gallery: { label: '相册瞬间', emoji: '📷', color: '#FF5A36' },
+        list:    { label: '好物清单', emoji: '✅', color: '#10B981' },
+        note:    { label: '创意随笔', emoji: '✍️', color: '#2563EB' }
+      };
+
+      const MOODS = [
+        { id: 'spark', label: '灵感爆棚', emoji: '🔥', bg: '#FFF1EC', ink: '#C23B1B', accent: '#FF5A36' },
+        { id: 'color', label: '配色绝了', emoji: '🎨', bg: '#EFF6FF', ink: '#1D4ED8', accent: '#2563EB' },
+        { id: 'chill', label: '治愈时刻', emoji: '🌿', bg: '#ECFDF5', ink: '#047857', accent: '#10B981' },
+        { id: 'sunny', label: '好物安利', emoji: '☀️', bg: '#FFFBEB', ink: '#B45309', accent: '#F59E0B' },
+        { id: 'party', label: '打卡留念', emoji: '🎉', bg: '#FDF2F8', ink: '#BE185D', accent: '#EC4899' }
+      ];
+
+      const AVATAR_EMOJIS = ['✨', '🍊', '🎨', '🌿', '🎧', '🦊', '🚀', '🌈', '📷', '⚡', '🧸', '🌊'];
+      const THEME_COLORS  = ['#FF5A36', '#2563EB', '#10B981', '#F59E0B', '#EC4899', '#0D9488'];
+
+      const ARTWORKS = [
+        { id: 'sunset-coast', name: '日落海岸' },
+        { id: 'botanical-studio', name: '阳光温室' },
+        { id: 'ceramic-craft', name: '陶艺桌面' },
+        { id: 'bauhaus-play', name: '包豪斯拼贴' },
+        { id: 'vinyl-night', name: '复古唱片' },
+        { id: 'film-cafe', name: '胶片咖啡馆' }
+      ];
+
+      let svgUidCounter = 0;
+
+      function renderArtworkSvg(artId) {
+        const u = 'a' + (++svgUidCounter);
+        switch (artId) {
+          case 'sunset-coast':
+            return `<svg viewBox="0 0 600 375" preserveAspectRatio="xMidYMid slice" class="w-full h-full block" role="img" aria-label="暖橘日落海岸插画">
+              <defs>
+                <linearGradient id="sky-${u}" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#FF5A36"/>
+                  <stop offset="52%" stop-color="#FF9442"/>
+                  <stop offset="100%" stop-color="#FFE08A"/>
+                </linearGradient>
+                <linearGradient id="sea-${u}" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#1E4E8C"/>
+                  <stop offset="100%" stop-color="#0F2A52"/>
+                </linearGradient>
+              </defs>
+              <rect width="600" height="375" fill="url(#sky-${u})"/>
+              <circle cx="330" cy="175" r="76" fill="#FFF4C2" opacity="0.96"/>
+              <circle cx="330" cy="175" r="108" fill="#FFD166" opacity="0.28"/>
+              <path d="M55 95 C95 76, 155 78, 195 96 C225 96, 240 118, 210 122 L62 122 C35 120, 35 100, 55 95 Z" fill="#FFF7E6" opacity="0.72"/>
+              <path d="M420 74 C455 58, 510 62, 536 80 C562 84, 560 104, 530 105 L418 105 C398 102, 400 80, 420 74 Z" fill="#FFF7E6" opacity="0.6"/>
+              <rect y="220" width="600" height="155" fill="url(#sea-${u})"/>
+              <rect x="275" y="232" width="110" height="8" rx="4" fill="#FFD166" opacity="0.88"/>
+              <rect x="292" y="252" width="76" height="7" rx="3.5" fill="#FFB020" opacity="0.78"/>
+              <rect x="260" y="272" width="140" height="6" rx="3" fill="#FF9442" opacity="0.65"/>
+              <rect x="304" y="294" width="54" height="5" rx="2.5" fill="#FFE08A" opacity="0.55"/>
+              <path d="M0 245 Q130 212 225 256 L225 375 L0 375 Z" fill="#182238"/>
+              <rect x="118" y="138" width="28" height="104" rx="4" fill="#FFF7EC"/>
+              <rect x="118" y="160" width="28" height="18" fill="#FF5A36"/>
+              <rect x="118" y="196" width="28" height="18" fill="#FF5A36"/>
+              <path d="M112 138 L152 138 L132 114 Z" fill="#FF5A36"/>
+              <circle cx="132" cy="144" r="5" fill="#FFD166"/>
+              <path d="M420 132 Q430 122 440 132 Q450 122 460 132" stroke="#182238" stroke-width="3" fill="none" stroke-linecap="round"/>
+              <path d="M468 150 Q475 143 482 150 Q489 143 496 150" stroke="#182238" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            </svg>`;
+          case 'botanical-studio':
+            return `<svg viewBox="0 0 600 375" preserveAspectRatio="xMidYMid slice" class="w-full h-full block" role="img" aria-label="阳光植物温室插画">
+              <defs>
+                <linearGradient id="bg-${u}" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#E6FAF0"/>
+                  <stop offset="100%" stop-color="#B9F1D6"/>
+                </linearGradient>
+              </defs>
+              <rect width="600" height="375" fill="url(#bg-${u})"/>
+              <path d="M110 375 L110 155 A190 140 0 0 1 490 155 L490 375 Z" fill="#FFFDF5"/>
+              <path d="M110 155 A190 140 0 0 1 490 155" fill="none" stroke="#10B981" stroke-width="5"/>
+              <line x1="300" y1="18" x2="300" y2="375" stroke="#D1FAE5" stroke-width="4"/>
+              <line x1="110" y1="185" x2="490" y2="185" stroke="#D1FAE5" stroke-width="4"/>
+              <polygon points="150,20 340,20 530,375 260,375" fill="#FDE68A" opacity="0.28"/>
+              <path d="M180 340 C135 260, 145 170, 225 140 C265 188, 255 275, 220 340 Z" fill="#059669"/>
+              <path d="M180 340 C205 245, 210 190, 222 146" stroke="#A7F3D0" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+              <path d="M355 335 C330 240, 385 150, 465 162 C475 240, 425 305, 380 335 Z" fill="#10B981"/>
+              <path d="M366 330 C395 255, 422 210, 456 170" stroke="#D1FAE5" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+              <ellipse cx="300" cy="215" rx="68" ry="86" fill="#047857"/>
+              <path d="M300 310 L300 140" stroke="#6EE7B7" stroke-width="4" stroke-linecap="round"/>
+              <path d="M300 220 L255 188 M300 250 L345 218 M300 190 L338 166" stroke="#6EE7B7" stroke-width="3" stroke-linecap="round"/>
+              <path d="M232 292 L368 292 L352 375 L248 375 Z" fill="#E97451"/>
+              <rect x="222" y="278" width="156" height="22" rx="8" fill="#FF8559"/>
+              <circle cx="485" cy="82" r="28" fill="#FFB020"/>
+            </svg>`;
+          case 'ceramic-craft':
+            return `<svg viewBox="0 0 600 375" preserveAspectRatio="xMidYMid slice" class="w-full h-full block" role="img" aria-label="陶艺手作桌面插画">
+              <rect width="600" height="375" fill="#FFF3E4"/>
+              <rect y="268" width="600" height="107" fill="#F2C89B"/>
+              <circle cx="468" cy="108" r="64" fill="#FFD166" opacity="0.65"/>
+              <rect x="56" y="64" width="136" height="172" rx="14" fill="#FFFFFF" stroke="#E8C9A8" stroke-width="3"/>
+              <circle cx="124" cy="134" r="34" fill="#FF5A36"/>
+              <rect x="86" y="184" width="76" height="12" rx="6" fill="#1E293B"/>
+              <ellipse cx="322" cy="306" rx="108" ry="18" fill="#D9A875" opacity="0.65"/>
+              <path d="M298 118 C298 85, 342 85, 342 118 L342 146 C378 168, 390 245, 366 300 L274 300 C250 245, 262 168, 298 146 Z" fill="#2563EB"/>
+              <circle cx="294" cy="210" r="7" fill="#DBEAFE"/>
+              <circle cx="332" cy="242" r="9" fill="#DBEAFE"/>
+              <circle cx="352" cy="196" r="6" fill="#93C5FD"/>
+              <circle cx="312" cy="268" r="6" fill="#93C5FD"/>
+              <path d="M316 110 C295 62, 272 44, 248 34" stroke="#047857" stroke-width="4" fill="none" stroke-linecap="round"/>
+              <circle cx="246" cy="34" r="14" fill="#10B981"/>
+              <path d="M326 110 C348 56, 376 42, 405 46" stroke="#047857" stroke-width="4" fill="none" stroke-linecap="round"/>
+              <circle cx="406" cy="46" r="16" fill="#FF5A36"/>
+              <rect x="410" y="218" width="92" height="86" rx="18" fill="#FF6B4A"/>
+              <path d="M502 238 C532 238, 532 284, 502 284" fill="none" stroke="#FF6B4A" stroke-width="12" stroke-linecap="round"/>
+              <circle cx="440" cy="252" r="6" fill="#FFF3E4"/>
+              <circle cx="468" cy="272" r="6" fill="#FFF3E4"/>
+              <circle cx="478" cy="242" r="5" fill="#FFF3E4"/>
+            </svg>`;
+          case 'bauhaus-play':
+            return `<svg viewBox="0 0 600 375" preserveAspectRatio="xMidYMid slice" class="w-full h-full block" role="img" aria-label="包豪斯几何色彩拼贴">
+              <rect width="600" height="375" fill="#FAF6EE"/>
+              <path d="M40 335 A155 155 0 0 1 350 335 Z" fill="#2563EB"/>
+              <circle cx="420" cy="148" r="92" fill="#FF5A36"/>
+              <polygon points="150,48 282,256 64,256" fill="#FFB020"/>
+              <rect x="310" y="220" width="230" height="115" rx="22" fill="#10B981"/>
+              <circle cx="222" cy="242" r="46" fill="#18181B"/>
+              <circle cx="222" cy="242" r="18" fill="#FAF6EE"/>
+              <path d="M352 278 L498 278" stroke="#FAF6EE" stroke-width="12" stroke-linecap="round"/>
+              <circle cx="420" cy="148" r="30" fill="#FAF6EE"/>
+              <rect x="64" y="48" width="48" height="48" rx="12" fill="#EC4899"/>
+            </svg>`;
+          case 'vinyl-night':
+            return `<svg viewBox="0 0 600 375" preserveAspectRatio="xMidYMid slice" class="w-full h-full block" role="img" aria-label="复古黑胶电台插画">
+              <defs>
+                <linearGradient id="vbg-${u}" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#0F2942"/>
+                  <stop offset="100%" stop-color="#134E4A"/>
+                </linearGradient>
+              </defs>
+              <rect width="600" height="375" fill="url(#vbg-${u})"/>
+              <circle cx="470" cy="82" r="56" fill="#EC4899" opacity="0.25"/>
+              <circle cx="110" cy="310" r="72" fill="#FFB020" opacity="0.2"/>
+              <rect x="108" y="54" width="246" height="266" rx="20" fill="#FF5A36"/>
+              <circle cx="231" cy="187" r="72" fill="#FFE08A"/>
+              <path d="M195 215 L231 138 L267 215 Z" fill="#0F2942"/>
+              <circle cx="388" cy="187" r="118" fill="#18181B"/>
+              <circle cx="388" cy="187" r="96" fill="none" stroke="#334155" stroke-width="2"/>
+              <circle cx="388" cy="187" r="76" fill="none" stroke="#334155" stroke-width="2"/>
+              <circle cx="388" cy="187" r="56" fill="none" stroke="#334155" stroke-width="2"/>
+              <circle cx="388" cy="187" r="42" fill="#EC4899"/>
+              <circle cx="388" cy="187" r="11" fill="#FFF7ED"/>
+              <rect x="52" y="128" width="14" height="58" rx="7" fill="#10B981"/>
+              <rect x="74" y="102" width="14" height="84" rx="7" fill="#FFB020"/>
+              <rect x="530" y="232" width="14" height="62" rx="7" fill="#38BDF8"/>
+              <rect x="552" y="256" width="14" height="38" rx="7" fill="#EC4899"/>
+            </svg>`;
+          case 'film-cafe':
+          default:
+            return `<svg viewBox="0 0 600 375" preserveAspectRatio="xMidYMid slice" class="w-full h-full block" role="img" aria-label="胶片午后咖啡馆插画">
+              <rect width="600" height="375" fill="#FFF5D6"/>
+              <rect x="0" y="0" width="100" height="84" fill="#FF5A36"/>
+              <rect x="100" y="0" width="100" height="84" fill="#FFFDF7"/>
+              <rect x="200" y="0" width="100" height="84" fill="#FF5A36"/>
+              <rect x="300" y="0" width="100" height="84" fill="#FFFDF7"/>
+              <rect x="400" y="0" width="100" height="84" fill="#FF5A36"/>
+              <rect x="500" y="0" width="100" height="84" fill="#FFFDF7"/>
+              <circle cx="50" cy="84" r="50" fill="#FF5A36"/>
+              <circle cx="150" cy="84" r="50" fill="#FFFDF7"/>
+              <circle cx="250" cy="84" r="50" fill="#FF5A36"/>
+              <circle cx="350" cy="84" r="50" fill="#FFFDF7"/>
+              <circle cx="450" cy="84" r="50" fill="#FF5A36"/>
+              <circle cx="550" cy="84" r="50" fill="#FFFDF7"/>
+              <rect y="276" width="600" height="99" fill="#D97706"/>
+              <ellipse cx="300" cy="296" rx="126" ry="22" fill="#FFFDF7"/>
+              <path d="M224 202 L376 202 L358 290 C354 304, 246 304, 242 290 Z" fill="#2563EB"/>
+              <path d="M372 218 C406 218, 406 266, 366 268" fill="none" stroke="#2563EB" stroke-width="14" stroke-linecap="round"/>
+              <path d="M276 184 Q266 164 278 148" fill="none" stroke="#FF5A36" stroke-width="5" stroke-linecap="round"/>
+              <path d="M304 182 Q294 158 308 140" fill="none" stroke="#FF5A36" stroke-width="5" stroke-linecap="round"/>
+              <path d="M332 184 Q322 164 334 148" fill="none" stroke="#FF5A36" stroke-width="5" stroke-linecap="round"/>
+              <rect x="82" y="218" width="96" height="72" rx="10" fill="#10B981"/>
+              <rect x="96" y="232" width="68" height="10" rx="5" fill="#FFFDF7"/>
+              <rect x="96" y="252" width="46" height="8" rx="4" fill="#D1FAE5"/>
+            </svg>`;
+        }
+      }
+
+      function createSeedState() {
+        const now = Date.now();
+        return {
+          currentUserId: 'u_me',
+          users: {
+            u_me: {
+              id: 'u_me',
+              name: '创意星人',
+              bio: '热爱收集生活里的色彩、好物与奇思妙想。',
+              avatar: '✨',
+              color: '#FF5A36'
+            },
+            u_orange: {
+              id: 'u_orange',
+              name: '林小橘',
+              bio: '胶片与晚霞收集者，日常在海边散步。',
+              avatar: '🍊',
+              color: '#F59E0B'
+            },
+            u_qing: {
+              id: 'u_qing',
+              name: '阿青 Studio',
+              bio: '平面设计与桌面美学控，喜欢整理好用清单。',
+              avatar: '🎨',
+              color: '#2563EB'
+            },
+            u_radio: {
+              id: 'u_radio',
+              name: '星野电台',
+              bio: '深夜歌单主理人，记录每一个发光夜晚。',
+              avatar: '🎧',
+              color: '#EC4899'
+            }
+          },
+          posts: [
+            {
+              id: 'p_1',
+              ownerId: 'u_orange',
+              kind: 'gallery',
+              title: '海边灯塔的橘子汽水日落',
+              content: '傍晚六点半骑车冲到防波堤，整片海面突然被染成橘子汽水的颜色。风里有咸咸的夏末味道，按下快门那一秒觉得所有疲惫都被治愈了。',
+              artwork: 'sunset-coast',
+              customImage: '',
+              tags: ['胶片色彩', '日落', '治愈风景'],
+              checklist: [],
+              isPublic: true,
+              likes: ['u_qing', 'u_radio'],
+              baseLikes: 36,
+              createdAt: now - 1000 * 60 * 55,
+              comments: [
+                { id: 'c_1', ownerId: 'u_qing', body: '这个橘蓝撞色太绝了，直接想当壁纸！', createdAt: now - 1000 * 60 * 32 },
+                { id: 'c_2', ownerId: 'u_radio', body: '配一首 City Pop 刚刚好 🎶', createdAt: now - 1000 * 60 * 14 }
+              ]
+            },
+            {
+              id: 'p_2',
+              ownerId: 'u_qing',
+              kind: 'list',
+              title: '周末居家灵感桌面好物清单',
+              content: '整理了今年用下来幸福感最高的 5 件桌面和创作小物，点开可以直接勾选你已经入手或种草的项目！',
+              artwork: 'ceramic-craft',
+              customImage: '',
+              tags: ['桌面美学', '好物推荐', '生活清单'],
+              checklist: [
+                { id: 'i_1', text: '2700K 暖光磁吸小台灯（夜里氛围感拉满）', done: true },
+                { id: 'i_2', text: '粗陶手绘波点马克杯（喝冰美式绝配）', done: true },
+                { id: 'i_3', text: 'A5 网格活页手账本 + 彩色墨水笔', done: false },
+                { id: 'i_4', text: '复古便携小音箱（工作放 Lo-Fi 专用）', done: false },
+                { id: 'i_5', text: '桌面小盆龟背竹或空气凤梨', done: true }
+              ],
+              isPublic: true,
+              likes: ['u_me', 'u_orange'],
+              baseLikes: 50,
+              createdAt: now - 1000 * 60 * 140,
+              comments: [
+                { id: 'c_3', ownerId: 'u_orange', body: '已经中了三个，准备周末去淘一个手绘马克杯！', createdAt: now - 1000 * 60 * 80 }
+              ]
+            },
+            {
+              id: 'p_3',
+              ownerId: 'u_qing',
+              kind: 'note',
+              title: '挑出高级鲜明配色的 3 个黄金法则',
+              content: '1. 留白占大头（70%）：先让中性背景撑住呼吸感，鲜明色彩才不会喧宾夺主。\n2. 主色有温度（20%）：选珊瑚橙、钴蓝或翡翠绿里的一个作为视觉主角。\n3. 焦点给细节（10%）：把最高饱和度留给按钮、贴纸和互动反馈，整个界面立刻活起来！',
+              artwork: 'bauhaus-play',
+              customImage: '',
+              tags: ['配色灵感', '设计笔记', '包豪斯'],
+              checklist: [],
+              isPublic: true,
+              likes: ['u_orange', 'u_radio', 'u_me'],
+              baseLikes: 61,
+              createdAt: now - 1000 * 60 * 240,
+              comments: [
+                { id: 'c_4', ownerId: 'u_radio', body: '干货太实用了，立刻收藏起来备用！', createdAt: now - 1000 * 60 * 120 }
+              ]
+            },
+            {
+              id: 'p_4',
+              ownerId: 'u_orange',
+              kind: 'gallery',
+              title: '植物温室里的上午十点钟',
+              content: '玻璃房顶洒下来的光斑把叶片照得半透明，带了速写本坐在角落画了整整两小时。推荐工作日早上来，安静又出片！',
+              artwork: 'botanical-studio',
+              customImage: '',
+              tags: ['植物园', '光影', '城市漫步'],
+              checklist: [],
+              isPublic: true,
+              likes: ['u_qing'],
+              baseLikes: 28,
+              createdAt: now - 1000 * 60 * 390,
+              comments: []
+            },
+            {
+              id: 'p_5',
+              ownerId: 'u_radio',
+              kind: 'list',
+              title: '深夜沉浸创作仪式清单',
+              content: '给同样喜欢在夜深人静时折腾新点子的朋友！按顺序打卡这套轻松小仪式，灵感和专注度直接翻倍。',
+              artwork: 'vinyl-night',
+              customImage: '',
+              tags: ['深夜灵感', '歌单推荐', '专注仪式'],
+              checklist: [
+                { id: 'i_6', text: '冲一杯热燕麦拿铁或洋甘菊花茶', done: true },
+                { id: 'i_7', text: '放一张轻快爵士嘻哈 / City Pop 歌单', done: true },
+                { id: 'i_8', text: '手机开 45 分钟专注模式不刷消息', done: false },
+                { id: 'i_9', text: '把脑子里最想做的 1 个小点子落地成雏形', done: false }
+              ],
+              isPublic: true,
+              likes: ['u_orange'],
+              baseLikes: 40,
+              createdAt: now - 1000 * 60 * 520,
+              comments: []
+            },
+            {
+              id: 'p_6',
+              ownerId: 'u_me',
+              kind: 'list',
+              title: '我的创意灵感小目标（私密草稿）',
+              content: '这是只有你自己能看到的私密卡片！你可以随时编辑内容、勾选进度，或者一键点击「转为公开」展示到发现广场。',
+              artwork: 'film-cafe',
+              customImage: '',
+              tags: ['我的计划', '私密备忘'],
+              checklist: [
+                { id: 'i_10', text: '上传一张手机里最喜欢的照片', done: false },
+                { id: 'i_11', text: '整理一份私藏好物或探店清单', done: true },
+                { id: 'i_12', text: '去互动留言墙贴一张彩色便签', done: false }
+              ],
+              isPublic: false,
+              likes: [],
+              baseLikes: 0,
+              createdAt: now - 1000 * 60 * 18,
+              comments: []
+            }
+          ],
+          savedByUser: {
+            u_me: ['p_2', 'p_3']
+          },
+          guestbook: [
+            {
+              id: 'g_1',
+              ownerId: 'u_orange',
+              mood: 'spark',
+              body: '欢迎来到灵光墙！刚把防波堤的橘子日落传上来了，大家最近都拍了什么好玩的照片呀？',
+              cheers: 14,
+              cheeredBy: ['u_qing'],
+              tilt: -1.2,
+              createdAt: now - 1000 * 60 * 95
+            },
+            {
+              id: 'g_2',
+              ownerId: 'u_qing',
+              mood: 'color',
+              body: '我的桌面好物清单可以直接在卡片里勾选打卡哦！有好用小物欢迎评论区互相安利。',
+              cheers: 19,
+              cheeredBy: ['u_me'],
+              tilt: 1.1,
+              createdAt: now - 1000 * 60 * 210
+            },
+            {
+              id: 'g_3',
+              ownerId: 'u_radio',
+              mood: 'chill',
+              body: '夜里还在琢磨新想法的朋友辛苦啦，放首轻松的歌慢慢玩，好点子随时都会冒出来 ✨',
+              cheers: 11,
+              cheeredBy: [],
+              tilt: -0.8,
+              createdAt: now - 1000 * 60 * 320
+            }
+          ]
+        };
+      }
+
+      // Safe persistence with in-memory fallback
+      function loadState() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.users && Array.isArray(parsed.posts)) {
+              return parsed;
+            }
+          }
+        } catch (_) {}
+        return createSeedState();
+      }
+
+      let state = loadState();
+      let activeTab = 'explore';
+      let activeCat = 'all';
+      let sortMode = 'newest';
+      let searchQuery = '';
+      let studioVisFilter = 'all';
+      let selectedMood = 'spark';
+      let activeDetailPostId = null;
+
+      // Composer state
+      let composerKind = 'gallery';
+      let composerArtwork = 'sunset-coast';
+      let composerCustomImage = '';
+      let composerChecklist = [];
+
+      function saveState() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_) {
+          // Storage full or restricted iframe: keep smoothly in memory
+        }
+      }
+
+      function currentUser() {
+        return state.users[state.currentUserId] || Object.values(state.users)[0];
+      }
+
+      function getUser(uid) {
+        return state.users[uid] || { id: uid, name: '匿名创作者', avatar: '🌟', color: '#2563EB', bio: '' };
+      }
+
+      function getSavedIds() {
+        if (!state.savedByUser) state.savedByUser = {};
+        if (!Array.isArray(state.savedByUser[state.currentUserId])) {
+          state.savedByUser[state.currentUserId] = [];
+        }
+        return state.savedByUser[state.currentUserId];
+      }
+
+      function esc(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatTime(ts) {
+        const diff = Math.max(0, Date.now() - ts);
+        const mins = Math.floor(diff / 60000);
+        if (mins < 1) return '刚刚';
+        if (mins < 60) return mins + ' 分钟前';
+        const hrs = Math.floor(mins / 60);
+        if (hrs < 24) return hrs + ' 小时前';
+        const days = Math.floor(hrs / 24);
+        if (days < 30) return days + ' 天前';
+        const d = new Date(ts);
+        return `${d.getMonth() + 1}月${d.getDate()}日`;
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const box = document.getElementById('toast-box');
+        const txt = document.getElementById('toast-text');
+        txt.textContent = msg;
+        box.classList.remove('opacity-0', 'translate-y-3');
+        box.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          box.classList.remove('opacity-100', 'translate-y-0');
+          box.classList.add('opacity-0', 'translate-y-3');
+        }, 2200);
+      }
+
+      function burstSparks(x, y, colors) {
+        const palette = colors || ['#FF5A36', '#FFB020', '#2563EB', '#10B981', '#EC4899'];
+        for (let i = 0; i < 10; i++) {
+          const el = document.createElement('span');
+          el.className = 'spark-particle';
+          const angle = (Math.PI * 2 * i) / 10 + (Math.random() - 0.5) * 0.4;
+          const dist = 22 + Math.random() * 28;
+          el.style.left = (x - 3) + 'px';
+          el.style.top = (y - 3) + 'px';
+          el.style.background = palette[i % palette.length];
+          el.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+          el.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+          document.body.appendChild(el);
+          setTimeout(() => el.remove(), 600);
+        }
+      }
+
+      function totalLikes(post) {
+        return (post.baseLikes || 0) + (post.likes ? post.likes.length : 0);
+      }
+
+      function renderCoverMarkup(post) {
+        if (post.customImage) {
+          return `<img src="${post.customImage}" alt="${esc(post.title)}" class="w-full h-full object-cover block" />`;
+        }
+        return renderArtworkSvg(post.artwork || 'sunset-coast');
+      }
+
+      function renderCard(post, index) {
+        const author = getUser(post.ownerId);
+        const cat = CATEGORIES[post.kind] || CATEGORIES.note;
+        const liked = post.likes.includes(state.currentUserId);
+        const saved = getSavedIds().includes(post.id);
+        const likeNum = totalLikes(post);
+        const isOwner = post.ownerId === state.currentUserId;
+
+        let extraPreview = '';
+        if (post.kind === 'list' && post.checklist && post.checklist.length) {
+          const doneCount = post.checklist.filter(it => it.done).length;
+          const pct = Math.round((doneCount / post.checklist.length) * 100);
+          extraPreview = `
+            <div class="pt-1 space-y-1.5">
+              <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+                <span>清单进度</span>
+                <span class="font-semibold tabular-nums" style="color: #10B981;">${doneCount}/${post.checklist.length}</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-[var(--secondary)] overflow-hidden">
+                <div class="h-full rounded-full transition-all" style="width:${pct}%; background:#10B981;"></div>
+              </div>
+            </div>`;
+        }
+
+        const tagsHtml = (post.tags || []).slice(0, 3).map(t =>
+          `<span class="text-xs px-2 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)]">#${esc(t)}</span>`
+        ).join('');
+
+        return `
+          <article class="card-enter card-hover rounded-2xl bg-[var(--card)] border border-[var(--border)] overflow-hidden flex flex-col" style="animation-delay:${Math.min(index * 45, 240)}ms">
+            <button type="button" data-open-post="${post.id}" class="cover-ratio w-full relative overflow-hidden bg-[var(--background)] text-left focus:outline-none block group">
+              <div class="w-full h-full transition-transform duration-500 group-hover:scale-105">${renderCoverMarkup(post)}</div>
+              <div class="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+                <span class="text-xs font-semibold px-2.5 py-1 rounded-full text-white shadow-sm" style="background:${cat.color};">${cat.emoji} ${cat.label}</span>
+                ${!post.isPublic ? `<span class="text-xs font-semibold px-2.5 py-1 rounded-full text-white shadow-sm" style="background: rgba(24,24,27,0.82);">🔒 私密</span>` : ''}
+              </div>
+            </button>
+
+            <div class="p-4 flex-1 flex flex-col gap-2.5">
+              <button type="button" data-open-post="${post.id}" class="text-left space-y-1.5 focus:outline-none">
+                <h3 class="text-base font-bold text-[var(--foreground)] leading-snug line-clamp-2 hover:underline">${esc(post.title)}</h3>
+                <p class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed line-clamp-2">${esc(post.content)}</p>
+              </button>
+
+              ${extraPreview}
+
+              ${tagsHtml ? `<div class="flex flex-wrap gap-1.5 pt-0.5">${tagsHtml}</div>` : ''}
+
+              <div class="mt-auto pt-3 border-t border-[var(--card-border)] flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs shrink-0" style="background:${author.color}22; color:${author.color};">${esc(author.avatar)}</span>
+                  <span class="text-xs font-medium text-[var(--muted-foreground)] truncate">${esc(author.name)}${isOwner ? ' (我)' : ''}</span>
+                </div>
+
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" data-like-post="${post.id}" aria-label="点赞" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold transition ${liked ? 'text-white' : 'bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}" style="${liked ? 'background:#FF5A36;' : ''}">
+                    <span>${liked ? '♥' : '♡'}</span>
+                    <span class="tabular-nums">${likeNum}</span>
+                  </button>
+                  <button type="button" data-open-post="${post.id}" aria-label="查看评论" class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-[var(--background)] text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition">
+                    <span>💬</span>
+                    <span class="tabular-nums">${(post.comments || []).length}</span>
+                  </button>
+                  <button type="button" data-save-post="${post.id}" aria-label="${saved ? '取消收藏' : '收藏'}" class="px-2 py-1 rounded-full text-xs font-semibold transition ${saved ? 'text-white' : 'bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}" style="${saved ? 'background:#F59E0B;' : ''}">
+                    ${saved ? '★' : '☆'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </article>`;
+      }
+
+      function renderHeaderAndNav() {
+        const u = currentUser();
+        const headerAvatar = document.getElementById('header-avatar');
+        headerAvatar.textContent = u.avatar;
+        headerAvatar.style.background = u.color + '26';
+        document.getElementById('header-username').textContent = u.name;
+
+        const publicPosts = state.posts.filter(p => p.isPublic);
+        const myPosts = state.posts.filter(p => p.ownerId === state.currentUserId);
+        const savedPosts = state.posts.filter(p => getSavedIds().includes(p.id) && (p.isPublic || p.ownerId === state.currentUserId));
+
+        document.getElementById('count-explore').textContent = publicPosts.length;
+        document.getElementById('count-guestbook').textContent = state.guestbook.length;
+        document.getElementById('count-saved').textContent = savedPosts.length;
+        document.getElementById('count-studio').textContent = myPosts.length;
+
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          const isActive = btn.dataset.tab === activeTab;
+          btn.style.background = isActive ? 'var(--primary)' : 'transparent';
+          btn.style.color = isActive ? 'var(--primary-foreground)' : 'var(--muted-foreground)';
+        });
+
+        ['explore', 'guestbook', 'saved', 'studio'].forEach(tab => {
+          document.getElementById('view-' + tab).classList.toggle('hidden', tab !== activeTab);
+        });
+      }
+
+      function renderExplore() {
+        document.querySelectorAll('.cat-pill').forEach(btn => {
+          const active = btn.dataset.cat === activeCat;
+          btn.style.background = active ? '#FF5A36' : 'var(--card)';
+          btn.style.color = active ? '#FFFFFF' : 'var(--foreground)';
+          btn.style.border = active ? '1px solid #FF5A36' : '1px solid var(--border)';
+        });
+
+        document.getElementById('toggle-sort-btn').textContent = sortMode === 'newest' ? '按最新' : '按最热';
+
+        let items = state.posts.filter(p => p.isPublic);
+        if (activeCat !== 'all') {
+          items = items.filter(p => p.kind === activeCat);
+        }
+        if (searchQuery.trim()) {
+          const q = searchQuery.trim().toLowerCase();
+          items = items.filter(p => {
+            const author = getUser(p.ownerId).name.toLowerCase();
+            return p.title.toLowerCase().includes(q)
+              || p.content.toLowerCase().includes(q)
+              || author.includes(q)
+              || (p.tags || []).some(t => t.toLowerCase().includes(q));
+          });
+        }
+        if (sortMode === 'popular') {
+          items.sort((a, b) => totalLikes(b) - totalLikes(a));
+        } else {
+          items.sort((a, b) => b.createdAt - a.createdAt);
+        }
+
+        const grid = document.getElementById('explore-grid');
+        if (!items.length) {
+          grid.innerHTML = `
+            <div class="col-span-full rounded-2xl bg-[var(--card)] border border-[var(--border)] p-10 text-center space-y-2.5">
+              <div class="text-3xl">🎨</div>
+              <p class="text-sm font-semibold text-[var(--foreground)]">还没有匹配的作品卡片</p>
+              <p class="text-xs text-[var(--muted-foreground)]">换个筛选条件，或亲自发布一张全新作品点亮广场吧！</p>
+            </div>`;
+          return;
+        }
+        grid.innerHTML = items.map((p, idx) => renderCard(p, idx)).join('');
+      }
+
+      function renderGuestbook() {
+        const picker = document.getElementById('mood-picker');
+        picker.innerHTML = MOODS.map(m => {
+          const active = m.id === selectedMood;
+          return `<button type="button" data-pick-mood="${m.id}" class="whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold transition border" style="${active ? `background:${m.accent}; color:#FFFFFF; border-color:${m.accent};` : 'background:var(--background); color:var(--foreground); border-color:var(--border);'}">${m.emoji} ${m.label}</button>`;
+        }).join('');
+
+        const grid = document.getElementById('guestbook-grid');
+        const notes = [...state.guestbook].sort((a, b) => b.createdAt - a.createdAt);
+        if (!notes.length) {
+          grid.innerHTML = `<div class="col-span-full rounded-2xl bg-[var(--card)] border border-[var(--border)] p-10 text-center text-sm text-[var(--muted-foreground)]">留言墙还空着，快来贴第一张彩色便签吧！</div>`;
+          return;
+        }
+        grid.innerHTML = notes.map(note => {
+          const m = MOODS.find(x => x.id === note.mood) || MOODS[0];
+          const author = getUser(note.ownerId);
+          const cheered = (note.cheeredBy || []).includes(state.currentUserId);
+          const isOwner = note.ownerId === state.currentUserId;
+          return `
+            <article class="sticky-card rounded-2xl p-4 sm:p-5 flex flex-col gap-3 shadow-sm border" style="background:${m.bg}; color:${m.ink}; border-color:${m.accent}33; transform: rotate(${note.tilt || 0}deg);">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold px-2.5 py-1 rounded-full text-white" style="background:${m.accent};">${m.emoji} ${m.label}</span>
+                <span class="text-xs opacity-75">${formatTime(note.createdAt)}</span>
+              </div>
+              <p class="text-sm font-medium leading-relaxed whitespace-pre-line flex-1">${esc(note.body)}</p>
+              <div class="flex items-center justify-between gap-2 pt-2 border-t" style="border-color:${m.accent}25;">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="text-sm">${esc(author.avatar)}</span>
+                  <span class="text-xs font-bold truncate">${esc(author.name)}</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" data-cheer-note="${note.id}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold transition" style="${cheered ? `background:${m.accent}; color:#FFFFFF;` : `background:#FFFFFFAA; color:${m.ink};`}">
+                    <span>👏</span>
+                    <span class="tabular-nums">${(note.cheers || 0) + (note.cheeredBy ? note.cheeredBy.length : 0)}</span>
+                  </button>
+                  ${isOwner ? `<button type="button" data-del-note="${note.id}" aria-label="删除留言" class="px-2 py-1 rounded-full text-xs font-semibold hover:opacity-80" style="background:#FFFFFFAA; color:${m.ink};">删除</button>` : ''}
+                </div>
+              </div>
+            </article>`;
+        }).join('');
+      }
+
+      function renderSaved() {
+        const savedIds = getSavedIds();
+        const items = state.posts.filter(p => savedIds.includes(p.id) && (p.isPublic || p.ownerId === state.currentUserId));
+        const grid = document.getElementById('saved-grid');
+        if (!items.length) {
+          grid.innerHTML = `
+            <div class="col-span-full rounded-2xl bg-[var(--card)] border border-[var(--border)] p-10 text-center space-y-2">
+              <div class="text-3xl">⭐</div>
+              <p class="text-sm font-semibold text-[var(--foreground)]">还没有收藏的作品</p>
+              <p class="text-xs text-[var(--muted-foreground)]">在发现广场点一下卡片右下角的 ☆ 即可收藏到这里</p>
+            </div>`;
+          return;
+        }
+        grid.innerHTML = items.map((p, idx) => renderCard(p, idx)).join('');
+      }
+
+      function renderStudio() {
+        const u = currentUser();
+        const studioAvatar = document.getElementById('studio-avatar');
+        studioAvatar.textContent = u.avatar;
+        studioAvatar.style.background = u.color + '26';
+        document.getElementById('studio-name').textContent = u.name;
+        document.getElementById('studio-bio').textContent = u.bio || '点击编辑名片写下你的个人简介';
+
+        const myPosts = state.posts.filter(p => p.ownerId === state.currentUserId);
+        const pubCount = myPosts.filter(p => p.isPublic).length;
+        const privCount = myPosts.length - pubCount;
+        const likeSum = myPosts.reduce((sum, p) => sum + totalLikes(p), 0);
+
+        document.getElementById('stat-public').textContent = pubCount;
+        document.getElementById('stat-private').textContent = privCount;
+        document.getElementById('stat-likes').textContent = likeSum;
+
+        document.querySelectorAll('.vis-pill').forEach(btn => {
+          const active = btn.dataset.vis === studioVisFilter;
+          btn.style.background = active ? '#2563EB' : 'var(--background)';
+          btn.style.color = active ? '#FFFFFF' : 'var(--foreground)';
+          btn.style.border = active ? '1px solid #2563EB' : '1px solid var(--border)';
+        });
+
+        let filtered = [...myPosts].sort((a, b) => b.createdAt - a.createdAt);
+        if (studioVisFilter === 'public') filtered = filtered.filter(p => p.isPublic);
+        if (studioVisFilter === 'private') filtered = filtered.filter(p => !p.isPublic);
+
+        const grid = document.getElementById('studio-grid');
+        if (!filtered.length) {
+          grid.innerHTML = `
+            <div class="col-span-full rounded-2xl bg-[var(--card)] border border-[var(--border)] p-10 text-center space-y-3">
+              <div class="text-3xl">✨</div>
+              <p class="text-sm font-semibold text-[var(--foreground)]">这个分组里还没有作品</p>
+              <button type="button" onclick="window.__openComposer()" class="px-4 py-2 rounded-xl text-xs font-semibold text-white" style="background:#FF5A36;">+ 立即创作一张</button>
+            </div>`;
+          return;
+        }
+        grid.innerHTML = filtered.map((p, idx) => renderCard(p, idx)).join('');
+      }
+
+      function renderAll() {
+        renderHeaderAndNav();
+        if (activeTab === 'explore') renderExplore();
+        else if (activeTab === 'guestbook') renderGuestbook();
+        else if (activeTab === 'saved') renderSaved();
+        else if (activeTab === 'studio') renderStudio();
+        if (activeDetailPostId) renderDetailModal(activeDetailPostId);
+      }
+
+      function renderDetailModal(postId) {
+        const post = state.posts.find(p => p.id === postId);
+        const modal = document.getElementById('detail-modal');
+        if (!post) {
+          modal.classList.add('hidden');
+          activeDetailPostId = null;
+          return;
+        }
+        activeDetailPostId = postId;
+        modal.classList.remove('hidden');
+
+        const cat = CATEGORIES[post.kind] || CATEGORIES.note;
+        const author = getUser(post.ownerId);
+        const isOwner = post.ownerId === state.currentUserId;
+        const liked = post.likes.includes(state.currentUserId);
+        const saved = getSavedIds().includes(post.id);
+
+        const catBadge = document.getElementById('detail-cat-badge');
+        catBadge.textContent = `${cat.emoji} ${cat.label}`;
+        catBadge.style.background = cat.color;
+
+        document.getElementById('detail-vis-badge').classList.toggle('hidden', post.isPublic);
+        document.getElementById('detail-cover').innerHTML = renderCoverMarkup(post);
+        document.getElementById('detail-title').textContent = post.title;
+
+        const av = document.getElementById('detail-author-avatar');
+        av.textContent = author.avatar;
+        av.style.background = author.color + '26';
+        document.getElementById('detail-author-name').textContent = author.name;
+        document.getElementById('detail-time').textContent = formatTime(post.createdAt);
+        document.getElementById('detail-content').textContent = post.content;
+
+        document.getElementById('detail-tags').innerHTML = (post.tags || []).map(t =>
+          `<span class="text-xs px-2.5 py-1 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)]">#${esc(t)}</span>`
+        ).join('');
+
+        const likeBtn = document.getElementById('detail-like-btn');
+        likeBtn.innerHTML = `<span>${liked ? '♥' : '♡'}</span><span class="tabular-nums">${totalLikes(post)}</span>`;
+        likeBtn.style.background = liked ? '#FF5A36' : 'var(--background)';
+        likeBtn.style.color = liked ? '#FFFFFF' : 'var(--foreground)';
+        likeBtn.style.borderColor = liked ? '#FF5A36' : 'var(--border)';
+
+        const saveBtn = document.getElementById('detail-save-btn');
+        saveBtn.innerHTML = `<span>${saved ? '★ 已收藏' : '☆ 收藏'}</span>`;
+        saveBtn.style.background = saved ? '#F59E0B' : 'var(--background)';
+        saveBtn.style.color = saved ? '#FFFFFF' : 'var(--foreground)';
+        saveBtn.style.borderColor = saved ? '#F59E0B' : 'var(--border)';
+
+        // Checklist
+        const clWrap = document.getElementById('detail-checklist-wrap');
+        if (post.kind === 'list') {
+          clWrap.classList.remove('hidden');
+          const list = post.checklist || [];
+          const done = list.filter(it => it.done).length;
+          const pct = list.length ? Math.round((done / list.length) * 100) : 0;
+          document.getElementById('detail-checklist-progress').textContent = `${done} / ${list.length} 已完成`;
+          document.getElementById('detail-checklist-bar').style.width = pct + '%';
+
+          document.getElementById('detail-checklist-items').innerHTML = list.length
+            ? list.map(it => `
+                <li>
+                  <button type="button" data-toggle-check="${it.id}" class="w-full flex items-start gap-2.5 p-2 rounded-xl hover:bg-[var(--card)] transition text-left">
+                    <span class="w-5 h-5 mt-0.5 rounded-md flex items-center justify-center text-xs font-bold shrink-0 border transition" style="${it.done ? 'background:#10B981; border-color:#10B981; color:#FFFFFF;' : 'border-color:var(--border); background:var(--card); color:transparent;'}">✓</span>
+                    <span class="text-sm leading-snug ${it.done ? 'line-through text-[var(--muted-foreground)]' : 'text-[var(--foreground)]'}">${esc(it.text)}</span>
+                  </button>
+                </li>`).join('')
+            : `<li class="text-xs text-[var(--muted-foreground)]">还没有清单项，快来添加第一条吧！</li>`;
+
+          document.getElementById('detail-add-item-form').classList.toggle('hidden', !isOwner);
+        } else {
+          clWrap.classList.add('hidden');
+        }
+
+        // Owner bar
+        document.getElementById('detail-owner-bar').classList.toggle('hidden', !isOwner);
+        document.getElementById('detail-delete-confirm').classList.add('hidden');
+        if (isOwner) {
+          document.getElementById('detail-toggle-vis-btn').textContent = post.isPublic ? '设为仅自己可见' : '转为公开发布';
+        }
+
+        // Comments
+        const comments = post.comments || [];
+        document.getElementById('detail-comments-heading').textContent = `互动评论 (${comments.length})`;
+        const cList = document.getElementById('detail-comments-list');
+        if (!comments.length) {
+          cList.innerHTML = `<p class="text-xs text-[var(--muted-foreground)] py-2">还没有评论，来写下第一条互动吧 ✨</p>`;
+        } else {
+          cList.innerHTML = comments.map(c => {
+            const cu = getUser(c.ownerId);
+            const canDel = c.ownerId === state.currentUserId || isOwner;
+            return `
+              <div class="rounded-xl bg-[var(--background)] border border-[var(--border)] p-3 flex items-start justify-between gap-2">
+                <div class="flex items-start gap-2.5 min-w-0">
+                  <span class="w-7 h-7 rounded-full flex items-center justify-center text-sm shrink-0" style="background:${cu.color}22;">${esc(cu.avatar)}</span>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-xs font-bold text-[var(--foreground)]">${esc(cu.name)}</span>
+                      <span class="text-xs text-[var(--muted-foreground)]">${formatTime(c.createdAt)}</span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-[var(--foreground)] mt-0.5 break-words">${esc(c.body)}</p>
+                  </div>
+                </div>
+                ${canDel ? `<button type="button" data-del-comment="${c.id}" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--error)] shrink-0">删除</button>` : ''}
+              </div>`;
+          }).join('');
+        }
+      }
+
+      // Composer helpers
+      function renderComposerUI() {
+        document.querySelectorAll('.kind-opt').forEach(btn => {
+          const active = btn.dataset.kind === composerKind;
+          const color = (CATEGORIES[btn.dataset.kind] || CATEGORIES.note).color;
+          btn.style.background = active ? color : 'var(--background)';
+          btn.style.color = active ? '#FFFFFF' : 'var(--foreground)';
+          btn.style.borderColor = active ? color : 'var(--border)';
+        });
+
+        const preview = document.getElementById('composer-cover-preview');
+        if (composerCustomImage) {
+          preview.innerHTML = `
+            <img src="${composerCustomImage}" alt="已上传封面预览" class="w-full h-full object-cover block" />
+            <button id="remove-custom-img-btn" type="button" class="absolute top-2.5 right-2.5 text-xs font-semibold px-2.5 py-1 rounded-full text-white" style="background:rgba(24,24,27,0.78);">移除照片</button>`;
+        } else {
+          preview.innerHTML = renderArtworkSvg(composerArtwork);
+        }
+
+        const artPicker = document.getElementById('composer-art-picker');
+        artPicker.innerHTML = ARTWORKS.map(a => {
+          const selected = !composerCustomImage && composerArtwork === a.id;
+          return `
+            <button type="button" data-pick-art="${a.id}" class="shrink-0 w-24 rounded-xl overflow-hidden border-2 transition focus:outline-none text-left" style="border-color:${selected ? '#FF5A36' : 'var(--border)'};">
+              <div class="h-12 overflow-hidden">${renderArtworkSvg(a.id)}</div>
+              <div class="px-1.5 py-1 text-xs font-medium text-center truncate bg-[var(--background)] text-[var(--foreground)]">${a.name}</div>
+            </button>`;
+        }).join('');
+
+        const clSec = document.getElementById('composer-checklist-section');
+        clSec.classList.toggle('hidden', composerKind !== 'list');
+        if (composerKind === 'list') {
+          if (!composerChecklist.length) {
+            composerChecklist = [
+              { id: 'n_' + Date.now() + '_1', text: '', done: false },
+              { id: 'n_' + Date.now() + '_2', text: '', done: false }
+            ];
+          }
+          renderComposerChecklistRows();
+        }
+      }
+
+      function renderComposerChecklistRows() {
+        const container = document.getElementById('composer-checklist-rows');
+        container.innerHTML = composerChecklist.map((item, idx) => `
+          <div class="flex items-center gap-2">
+            <input type="text" data-cl-idx="${idx}" value="${esc(item.text)}" maxlength="80" placeholder="第 ${idx + 1} 项清单内容..." class="cl-row-input flex-1 min-w-0 px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs sm:text-sm text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none" />
+            <button type="button" data-cl-remove="${idx}" aria-label="移除条目" class="px-2.5 py-2 rounded-xl bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs">✕</button>
+          </div>`).join('');
+      }
+
+      function openComposer(editPost) {
+        const modal = document.getElementById('composer-modal');
+        if (editPost) {
+          document.getElementById('composer-heading').textContent = '编辑作品卡片';
+          document.getElementById('submit-composer-btn').textContent = '保存修改';
+          document.getElementById('composer-edit-id').value = editPost.id;
+          composerKind = editPost.kind;
+          composerArtwork = editPost.artwork || 'sunset-coast';
+          composerCustomImage = editPost.customImage || '';
+          composerChecklist = (editPost.checklist || []).map(x => ({ ...x }));
+          document.getElementById('composer-title').value = editPost.title;
+          document.getElementById('composer-content').value = editPost.content;
+          document.getElementById('composer-tags').value = (editPost.tags || []).join(' ');
+          document.getElementById('composer-public').checked = !!editPost.isPublic;
+        } else {
+          document.getElementById('composer-heading').textContent = '发布新灵光';
+          document.getElementById('submit-composer-btn').textContent = '立即发布';
+          document.getElementById('composer-edit-id').value = '';
+          composerKind = 'gallery';
+          composerArtwork = ARTWORKS[Math.floor(Math.random() * ARTWORKS.length)].id;
+          composerCustomImage = '';
+          composerChecklist = [];
+          document.getElementById('composer-title').value = '';
+          document.getElementById('composer-content').value = '';
+          document.getElementById('composer-tags').value = '';
+          document.getElementById('composer-public').checked = true;
+        }
+        renderComposerUI();
+        modal.classList.remove('hidden');
+      }
+      window.__openComposer = () => openComposer(null);
+
+      // Compress uploaded photo on Canvas
+      function handlePhotoUpload(file) {
+        if (!file || !file.type.startsWith('image/')) {
+          showToast('请选择图片文件');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          const img = new Image();
+          img.onload = function () {
+            const maxW = 840;
+            const scale = Math.min(1, maxW / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            composerCustomImage = canvas.toDataURL('image/jpeg', 0.8);
+            renderComposerUI();
+            showToast('照片已加载 ✨');
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      // Profile Modal
+      let draftEmoji = '✨';
+      let draftColor = '#FF5A36';
+
+      function openProfileModal() {
+        const u = currentUser();
+        draftEmoji = u.avatar;
+        draftColor = u.color;
+        document.getElementById('profile-name-input').value = u.name;
+        document.getElementById('profile-bio-input').value = u.bio || '';
+        renderProfileModalPickers();
+        document.getElementById('profile-modal').classList.remove('hidden');
+      }
+
+      function renderProfileModalPickers() {
+        document.getElementById('persona-list').innerHTML = Object.values(state.users).map(u => {
+          const active = u.id === state.currentUserId;
+          return `
+            <button type="button" data-switch-user="${u.id}" class="flex items-center gap-2 p-2.5 rounded-xl border text-left transition" style="${active ? `border-color:${u.color}; background:${u.color}18;` : 'border-color:var(--border); background:var(--background);'}">
+              <span class="w-8 h-8 rounded-full flex items-center justify-center text-base shrink-0" style="background:${u.color}28;">${esc(u.avatar)}</span>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-[var(--foreground)] truncate">${esc(u.name)}</div>
+                <div class="text-xs text-[var(--muted-foreground)]">${active ? '当前身份' : '点击切换'}</div>
+              </div>
+            </button>`;
+        }).join('');
+
+        document.getElementById('profile-emoji-picker').innerHTML = AVATAR_EMOJIS.map(em => `
+          <button type="button" data-pick-emoji="${em}" class="w-9 h-9 rounded-xl text-base flex items-center justify-center border transition" style="${draftEmoji === em ? 'border-color:#FF5A36; background:#FF5A3622;' : 'border-color:var(--border); background:var(--background);'}">${em}</button>
+        `).join('');
+
+        document.getElementById('profile-color-picker').innerHTML = THEME_COLORS.map(c => `
+          <button type="button" data-pick-color="${c}" aria-label="选择主题色 ${c}" class="w-8 h-8 rounded-full transition" style="background:${c}; box-shadow:${draftColor === c ? '0 0 0 3px var(--card), 0 0 0 5px ' + c : 'none'};"></button>
+        `).join('');
+      }
+
+      // Global Event Delegation
+      document.addEventListener('click', (e) => {
+        const navBtn = e.target.closest('.nav-tab');
+        if (navBtn) {
+          activeTab = navBtn.dataset.tab;
+          renderAll();
+          return;
+        }
+
+        const catBtn = e.target.closest('.cat-pill');
+        if (catBtn) {
+          activeCat = catBtn.dataset.cat;
+          renderExplore();
+          return;
+        }
+
+        const visBtn = e.target.closest('.vis-pill');
+        if (visBtn) {
+          studioVisFilter = visBtn.dataset.vis;
+          renderStudio();
+          return;
+        }
+
+        const likeBtn = e.target.closest('[data-like-post]');
+        if (likeBtn) {
+          const post = state.posts.find(p => p.id === likeBtn.dataset.likePost);
+          if (!post) return;
+          const idx = post.likes.indexOf(state.currentUserId);
+          if (idx >= 0) {
+            post.likes.splice(idx, 1);
+          } else {
+            post.likes.push(state.currentUserId);
+            const r = likeBtn.getBoundingClientRect();
+            burstSparks(r.left + r.width / 2, r.top + r.height / 2);
+          }
+          saveState();
+          renderAll();
+          return;
+        }
+
+        const saveBtn = e.target.closest('[data-save-post]');
+        if (saveBtn) {
+          const pid = saveBtn.dataset.savePost;
+          const list = getSavedIds();
+          const idx = list.indexOf(pid);
+          if (idx >= 0) {
+            list.splice(idx, 1);
+            showToast('已移出收藏');
+          } else {
+            list.push(pid);
+            const r = saveBtn.getBoundingClientRect();
+            burstSparks(r.left + r.width / 2, r.top + r.height / 2, ['#F59E0B', '#FFD166', '#FF5A36']);
+            showToast('已加入我的收藏 ★');
+          }
+          saveState();
+          renderAll();
+          return;
+        }
+
+        const openPostBtn = e.target.closest('[data-open-post]');
+        if (openPostBtn) {
+          renderDetailModal(openPostBtn.dataset.openPost);
+          return;
+        }
+
+        const moodBtn = e.target.closest('[data-pick-mood]');
+        if (moodBtn) {
+          selectedMood = moodBtn.dataset.pickMood;
+          renderGuestbook();
+          return;
+        }
+
+        const cheerBtn = e.target.closest('[data-cheer-note]');
+        if (cheerBtn) {
+          const note = state.guestbook.find(n => n.id === cheerBtn.dataset.cheerNote);
+          if (!note) return;
+          if (!note.cheeredBy) note.cheeredBy = [];
+          const i = note.cheeredBy.indexOf(state.currentUserId);
+          if (i >= 0) {
+            note.cheeredBy.splice(i, 1);
+          } else {
+            note.cheeredBy.push(state.currentUserId);
+            const r = cheerBtn.getBoundingClientRect();
+            burstSparks(r.left + r.width / 2, r.top + r.height / 2);
+          }
+          saveState();
+          renderGuestbook();
+          return;
+        }
+
+        const delNoteBtn = e.target.closest('[data-del-note]');
+        if (delNoteBtn) {
+          state.guestbook = state.guestbook.filter(n => !(n.id === delNoteBtn.dataset.delNote && n.ownerId === state.currentUserId));
+          saveState();
+          renderAll();
+          showToast('留言已删除');
+          return;
+        }
+
+        const toggleCheckBtn = e.target.closest('[data-toggle-check]');
+        if (toggleCheckBtn && activeDetailPostId) {
+          const post = state.posts.find(p => p.id === activeDetailPostId);
+          if (!post) return;
+          const item = (post.checklist || []).find(it => it.id === toggleCheckBtn.dataset.toggleCheck);
+          if (item) {
+            item.done = !item.done;
+            if (item.done) {
+              const r = toggleCheckBtn.getBoundingClientRect();
+              burstSparks(r.left + 20, r.top + r.height / 2, ['#10B981', '#34D399', '#FFB020']);
+            }
+            saveState();
+            renderAll();
+          }
+          return;
+        }
+
+        const delCommentBtn = e.target.closest('[data-del-comment]');
+        if (delCommentBtn && activeDetailPostId) {
+          const post = state.posts.find(p => p.id === activeDetailPostId);
+          if (!post) return;
+          post.comments = (post.comments || []).filter(c => c.id !== delCommentBtn.dataset.delComment);
+          saveState();
+          renderAll();
+          showToast('评论已删除');
+          return;
+        }
+
+        const kindOpt = e.target.closest('.kind-opt');
+        if (kindOpt) {
+          composerKind = kindOpt.dataset.kind;
+          renderComposerUI();
+          return;
+        }
+
+        const artBtn = e.target.closest('[data-pick-art]');
+        if (artBtn) {
+          composerCustomImage = '';
+          composerArtwork = artBtn.dataset.pickArt;
+          renderComposerUI();
+          return;
+        }
+
+        if (e.target.closest('#remove-custom-img-btn')) {
+          composerCustomImage = '';
+          renderComposerUI();
+          return;
+        }
+
+        const clRem = e.target.closest('[data-cl-remove]');
+        if (clRem) {
+          const idx = Number(clRem.dataset.clRemove);
+          composerChecklist.splice(idx, 1);
+          renderComposerChecklistRows();
+          return;
+        }
+
+        const swUser = e.target.closest('[data-switch-user]');
+        if (swUser) {
+          state.currentUserId = swUser.dataset.switchUser;
+          saveState();
+          const u = currentUser();
+          draftEmoji = u.avatar;
+          draftColor = u.color;
+          document.getElementById('profile-name-input').value = u.name;
+          document.getElementById('profile-bio-input').value = u.bio || '';
+          renderProfileModalPickers();
+          renderAll();
+          showToast(`已切换为「${u.name}」`);
+          return;
+        }
+
+        const pickEm = e.target.closest('[data-pick-emoji]');
+        if (pickEm) {
+          draftEmoji = pickEm.dataset.pickEmoji;
+          renderProfileModalPickers();
+          return;
+        }
+
+        const pickCol = e.target.closest('[data-pick-color]');
+        if (pickCol) {
+          draftColor = pickCol.dataset.pickColor;
+          renderProfileModalPickers();
+          return;
+        }
+      });
+
+      // Specific Controls
+      document.getElementById('brand-home-btn').addEventListener('click', () => {
+        activeTab = 'explore';
+        renderAll();
+      });
+
+      document.getElementById('open-composer-btn').addEventListener('click', () => openComposer(null));
+      document.getElementById('hero-publish-btn').addEventListener('click', () => openComposer(null));
+      document.getElementById('hero-guestbook-btn').addEventListener('click', () => {
+        activeTab = 'guestbook';
+        renderAll();
+      });
+      document.getElementById('open-profile-btn').addEventListener('click', openProfileModal);
+      document.getElementById('studio-edit-profile-btn').addEventListener('click', openProfileModal);
+
+      document.getElementById('toggle-search-btn').addEventListener('click', () => {
+        const wrap = document.getElementById('search-bar-wrap');
+        wrap.classList.toggle('hidden');
+        if (!wrap.classList.contains('hidden')) {
+          document.getElementById('search-input').focus();
+        }
+      });
+
+      document.getElementById('search-input').addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        document.getElementById('clear-search-btn').classList.toggle('hidden', !searchQuery);
+        renderExplore();
+      });
+
+      document.getElementById('clear-search-btn').addEventListener('click', () => {
+        searchQuery = '';
+        document.getElementById('search-input').value = '';
+        document.getElementById('clear-search-btn').classList.add('hidden');
+        renderExplore();
+      });
+
+      document.getElementById('toggle-sort-btn').addEventListener('click', () => {
+        sortMode = sortMode === 'newest' ? 'popular' : 'newest';
+        renderExplore();
+      });
+
+      // Guestbook form
+      const gbInput = document.getElementById('guestbook-input');
+      gbInput.addEventListener('input', () => {
+        document.getElementById('guestbook-char-count').textContent = `${gbInput.value.length} / 240`;
+      });
+
+      document.getElementById('guestbook-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const body = gbInput.value.trim();
+        if (!body) {
+          showToast('先写点想说的话吧');
+          return;
+        }
+        state.guestbook.unshift({
+          id: 'g_' + Date.now(),
+          ownerId: state.currentUserId,
+          mood: selectedMood,
+          body,
+          cheers: 0,
+          cheeredBy: [],
+          tilt: Number(((Math.random() - 0.5) * 2.4).toFixed(1)),
+          createdAt: Date.now()
+        });
+        gbInput.value = '';
+        document.getElementById('guestbook-char-count').textContent = '0 / 240';
+        saveState();
+        renderAll();
+        showToast('彩色便签已贴上留言墙 🎉');
+      });
+
+      // Detail modal buttons
+      document.getElementById('close-detail-btn').addEventListener('click', () => {
+        document.getElementById('detail-modal').classList.add('hidden');
+        activeDetailPostId = null;
+      });
+      document.getElementById('detail-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'detail-modal') {
+          document.getElementById('detail-modal').classList.add('hidden');
+          activeDetailPostId = null;
+        }
+      });
+
+      document.getElementById('detail-like-btn').addEventListener('click', (e) => {
+        const post = state.posts.find(p => p.id === activeDetailPostId);
+        if (!post) return;
+        const idx = post.likes.indexOf(state.currentUserId);
+        if (idx >= 0) post.likes.splice(idx, 1);
+        else {
+          post.likes.push(state.currentUserId);
+          const r = e.currentTarget.getBoundingClientRect();
+          burstSparks(r.left + r.width / 2, r.top + r.height / 2);
+        }
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('detail-save-btn').addEventListener('click', (e) => {
+        if (!activeDetailPostId) return;
+        const list = getSavedIds();
+        const idx = list.indexOf(activeDetailPostId);
+        if (idx >= 0) {
+          list.splice(idx, 1);
+          showToast('已移出收藏');
+        } else {
+          list.push(activeDetailPostId);
+          const r = e.currentTarget.getBoundingClientRect();
+          burstSparks(r.left + r.width / 2, r.top + r.height / 2, ['#F59E0B', '#FFD166']);
+          showToast('已收藏到我的灵感 ★');
+        }
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('detail-add-item-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('detail-add-item-input');
+        const text = input.value.trim();
+        const post = state.posts.find(p => p.id === activeDetailPostId);
+        if (!text || !post || post.ownerId !== state.currentUserId) return;
+        if (!post.checklist) post.checklist = [];
+        post.checklist.push({ id: 'i_' + Date.now(), text, done: false });
+        input.value = '';
+        saveState();
+        renderAll();
+        showToast('已添加到清单');
+      });
+
+      document.getElementById('detail-toggle-vis-btn').addEventListener('click', () => {
+        const post = state.posts.find(p => p.id === activeDetailPostId);
+        if (!post || post.ownerId !== state.currentUserId) return;
+        post.isPublic = !post.isPublic;
+        saveState();
+        renderAll();
+        showToast(post.isPublic ? '已转为公开发布到广场 ✨' : '已设为仅自己可见 🔒');
+      });
+
+      document.getElementById('detail-edit-btn').addEventListener('click', () => {
+        const post = state.posts.find(p => p.id === activeDetailPostId);
+        if (!post || post.ownerId !== state.currentUserId) return;
+        document.getElementById('detail-modal').classList.add('hidden');
+        openComposer(post);
+      });
+
+      document.getElementById('detail-delete-btn').addEventListener('click', () => {
+        document.getElementById('detail-delete-confirm').classList.remove('hidden');
+      });
+      document.getElementById('detail-delete-cancel').addEventListener('click', () => {
+        document.getElementById('detail-delete-confirm').classList.add('hidden');
+      });
+      document.getElementById('detail-delete-yes').addEventListener('click', () => {
+        const post = state.posts.find(p => p.id === activeDetailPostId);
+        if (!post || post.ownerId !== state.currentUserId) return;
+        state.posts = state.posts.filter(p => p.id !== activeDetailPostId);
+        activeDetailPostId = null;
+        document.getElementById('detail-modal').classList.add('hidden');
+        saveState();
+        renderAll();
+        showToast('作品已删除');
+      });
+
+      document.getElementById('detail-comment-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('detail-comment-input');
+        const body = input.value.trim();
+        const post = state.posts.find(p => p.id === activeDetailPostId);
+        if (!body || !post) return;
+        if (!post.comments) post.comments = [];
+        post.comments.push({
+          id: 'c_' + Date.now(),
+          ownerId: state.currentUserId,
+          body,
+          createdAt: Date.now()
+        });
+        input.value = '';
+        saveState();
+        renderAll();
+        showToast('评论已发布 💬');
+      });
+
+      // Composer events
+      const closeComposer = () => document.getElementById('composer-modal').classList.add('hidden');
+      document.getElementById('close-composer-btn').addEventListener('click', closeComposer);
+      document.getElementById('cancel-composer-btn').addEventListener('click', closeComposer);
+      document.getElementById('composer-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'composer-modal') closeComposer();
+      });
+
+      document.getElementById('composer-photo-input').addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handlePhotoUpload(e.target.files[0]);
+          e.target.value = '';
+        }
+      });
+
+      document.getElementById('composer-checklist-rows').addEventListener('input', (e) => {
+        if (e.target.classList.contains('cl-row-input')) {
+          const idx = Number(e.target.dataset.clIdx);
+          if (composerChecklist[idx]) composerChecklist[idx].text = e.target.value;
+        }
+      });
+
+      document.getElementById('composer-add-check-btn').addEventListener('click', () => {
+        composerChecklist.push({ id: 'i_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), text: '', done: false });
+        renderComposerChecklistRows();
+      });
+
+      document.getElementById('composer-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('composer-edit-id').value;
+        const title = document.getElementById('composer-title').value.trim();
+        const content = document.getElementById('composer-content').value.trim();
+        if (!title || !content) return;
+
+        const tags = document.getElementById('composer-tags').value
+          .split(/[\s,，#]+/)
+          .map(t => t.trim())
+          .filter(Boolean)
+          .slice(0, 4);
+        const isPublic = document.getElementById('composer-public').checked;
+        const cleanChecklist = composerKind === 'list'
+          ? composerChecklist.filter(it => it.text.trim()).map(it => ({ ...it, text: it.text.trim() }))
+          : [];
+
+        if (editId) {
+          const existing = state.posts.find(p => p.id === editId && p.ownerId === state.currentUserId);
+          if (existing) {
+            existing.kind = composerKind;
+            existing.title = title;
+            existing.content = content;
+            existing.artwork = composerArtwork;
+            existing.customImage = composerCustomImage;
+            existing.tags = tags;
+            existing.checklist = cleanChecklist;
+            existing.isPublic = isPublic;
+            saveState();
+            closeComposer();
+            renderAll();
+            showToast('作品已更新 ✨');
+            return;
+          }
+        }
+
+        const newPost = {
+          id: 'p_' + Date.now(),
+          ownerId: state.currentUserId,
+          kind: composerKind,
+          title,
+          content,
+          artwork: composerArtwork,
+          customImage: composerCustomImage,
+          tags,
+          checklist: cleanChecklist,
+          isPublic,
+          likes: [],
+          baseLikes: 0,
+          createdAt: Date.now(),
+          comments: []
+        };
+        state.posts.unshift(newPost);
+        saveState();
+        closeComposer();
+        activeTab = isPublic ? 'explore' : 'studio';
+        renderAll();
+        showToast(isPublic ? '已公开发布到广场 ✨' : '已保存到我的私密草稿 🔒');
+      });
+
+      // Profile modal events
+      const closeProfile = () => document.getElementById('profile-modal').classList.add('hidden');
+      document.getElementById('close-profile-btn').addEventListener('click', closeProfile);
+      document.getElementById('profile-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'profile-modal') closeProfile();
+      });
+
+      document.getElementById('profile-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const u = currentUser();
+        const name = document.getElementById('profile-name-input').value.trim();
+        if (!name) return;
+        u.name = name;
+        u.bio = document.getElementById('profile-bio-input').value.trim();
+        u.avatar = draftEmoji;
+        u.color = draftColor;
+        saveState();
+        closeProfile();
+        renderAll();
+        showToast('创作者名片已更新 ✨');
+      });
+
+      // Export & Import JSON backup
+      document.getElementById('export-data-btn').addEventListener('click', () => {
+        try {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'sparkwall-backup.json';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('已导出数据备份文件');
+        } catch (_) {
+          showToast('当前环境暂不支持直接下载');
+        }
+      });
+
+      document.getElementById('import-data-input').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const imported = JSON.parse(ev.target.result);
+            if (imported && imported.users && Array.isArray(imported.posts)) {
+              state = imported;
+              saveState();
+              renderAll();
+              showToast('备份已恢复 ✨');
+            } else {
+              showToast('备份文件格式不正确');
+            }
+          } catch (_) {
+            showToast('读取备份文件失败');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // Keyboard ESC to close modals
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          document.getElementById('detail-modal').classList.add('hidden');
+          document.getElementById('composer-modal').classList.add('hidden');
+          document.getElementById('profile-modal').classList.add('hidden');
+          activeDetailPostId = null;
+        }
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
